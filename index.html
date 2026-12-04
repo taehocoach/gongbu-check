@@ -1,0 +1,890 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>오답 유형 진단 | 공부 문제 해결사</title>
+<meta name="description" content="내가 틀리는 이유, 6가지 중 어디일까요? 12문항, 3분이면 알 수 있어요.">
+<meta property="og:title" content="오답 유형 진단">
+<meta property="og:description" content="내가 틀리는 이유, 6가지 중 어디일까요? 12문항, 3분이면 알 수 있어요.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --navy: #1B3A5C;
+    --navy-soft: #3d5a7a;
+    --cream: #F5EFE0;
+    --paper: #FFFDF7;
+    --line: #e2d9c4;
+    --muted: #6b6b6b;
+    --bar-bg: #ebe3cf;
+    --bar-dim: #b7c3d0;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: var(--cream); }
+  body {
+    font-family: 'Noto Sans KR', sans-serif;
+    color: var(--navy);
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 480px; margin: 0 auto; padding: 20px 20px 48px; min-height: 100vh; }
+  .screen { display: none; }
+  .screen.active { display: block; animation: fade .25s ease; }
+  @keyframes fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+  .brand { font-size: 13px; font-weight: 700; letter-spacing: .02em; color: var(--navy-soft); }
+  h1, h2 { font-family: 'Black Han Sans', sans-serif; font-weight: 400; letter-spacing: -.01em; }
+
+  /* 시작 화면 */
+  .parent-note {
+    background: var(--paper); border: 1px solid var(--line); border-radius: 14px;
+    padding: 14px 16px; font-size: 14px; margin: 14px 0 28px; word-break: keep-all;
+  }
+  .parent-note p { margin-bottom: 10px; }
+  .tag-line { text-align: center; font-size: 13px; font-weight: 700; color: var(--navy-soft); letter-spacing: .04em; margin: 36px 0 8px; }
+  .start-title { font-size: 38px; line-height: 1.25; text-align: center; margin-bottom: 14px; }
+  .start-sub { text-align: center; font-size: 17px; font-weight: 500; margin-bottom: 10px; word-break: keep-all; }
+  .start-meta { text-align: center; font-size: 14px; color: var(--muted); margin-bottom: 28px; word-break: keep-all; }
+
+  .btn {
+    display: block; width: 100%; border: 0; border-radius: 14px;
+    padding: 16px 18px; font-family: inherit; font-size: 17px; font-weight: 700;
+    cursor: pointer; text-align: center; text-decoration: none;
+    transition: transform .08s ease, opacity .15s ease;
+  }
+  .btn:active { transform: scale(.98); }
+  .btn-primary { background: var(--navy); color: var(--cream); }
+  .btn-secondary { background: var(--paper); color: var(--navy); border: 1.5px solid var(--navy); }
+  .btn-ghost { background: transparent; color: var(--navy-soft); font-weight: 500; font-size: 15px; padding: 12px; }
+  .btn-small { display: inline-block; width: auto; padding: 9px 14px; font-size: 14px; border-radius: 10px; }
+  .btn + .btn { margin-top: 10px; }
+  .btn[disabled] { opacity: .5; cursor: default; }
+
+  /* 문항 */
+  .progress-top { display: flex; justify-content: space-between; align-items: center; font-size: 14px; color: var(--navy-soft); margin: 4px 0 8px; }
+  .progress { height: 8px; background: var(--bar-bg); border-radius: 99px; overflow: hidden; margin-bottom: 36px; }
+  .progress > div { height: 100%; background: var(--navy); border-radius: 99px; transition: width .25s ease; }
+  .q-num { font-size: 14px; font-weight: 700; color: var(--navy-soft); margin-bottom: 8px; }
+  .q-text { font-size: 21px; font-weight: 700; line-height: 1.5; margin-bottom: 28px; min-height: 96px; word-break: keep-all; }
+  .opt {
+    display: block; width: 100%; text-align: left; background: var(--paper);
+    border: 1.5px solid var(--line); border-radius: 14px; padding: 16px 18px;
+    font-family: inherit; font-size: 16px; color: var(--navy); cursor: pointer; margin-bottom: 10px;
+    transition: border-color .12s ease, background .12s ease;
+  }
+  .opt:hover { border-color: var(--navy-soft); }
+  .opt.selected { background: var(--navy); color: var(--cream); border-color: var(--navy); }
+  .back { margin-top: 18px; }
+
+  /* 마지막 질문 */
+  .field { margin-bottom: 26px; }
+  .field-label { font-weight: 700; font-size: 17px; margin-bottom: 12px; display: block; word-break: keep-all; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    border: 1.5px solid var(--line); background: var(--paper); color: var(--navy);
+    border-radius: 99px; padding: 10px 15px; font-family: inherit; font-size: 15px; cursor: pointer;
+  }
+  .chip.selected { background: var(--navy); color: var(--cream); border-color: var(--navy); }
+  .text-input {
+    width: 100%; border: 1.5px solid var(--line); background: var(--paper); border-radius: 12px;
+    padding: 13px 14px; font-family: inherit; font-size: 16px; color: var(--navy);
+  }
+  .text-input:focus { outline: none; border-color: var(--navy); }
+  .hint { font-size: 13px; color: var(--muted); margin-top: 6px; }
+
+  /* 결과 */
+  .result-head { text-align: center; margin: 10px 0 22px; }
+  .result-head .label { font-size: 14px; color: var(--navy-soft); font-weight: 700; }
+  .result-head h2 { font-size: 32px; line-height: 1.3; margin-top: 4px; word-break: keep-all; }
+  .result-head .sub { font-size: 16px; font-weight: 500; margin-top: 6px; word-break: keep-all; }
+
+  .bars { background: var(--paper); border: 1px solid var(--line); border-radius: 16px; padding: 16px 16px 14px; margin-bottom: 22px; }
+  .bars-title { font-size: 14px; font-weight: 700; color: var(--navy-soft); margin-bottom: 8px; }
+  .bars-title span { font-weight: 400; color: var(--muted); }
+  .bar-row { display: grid; grid-template-columns: 70px 1fr 26px; align-items: center; gap: 10px; font-size: 14px; margin: 7px 0; }
+  .bar-row .name { color: var(--muted); }
+  .bar-row .track { height: 10px; background: var(--bar-bg); border-radius: 99px; overflow: hidden; }
+  .bar-row .fill { display: block; height: 100%; background: var(--bar-dim); border-radius: 99px; transition: width .5s ease; }
+  .bar-row .val { text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .bar-row.hit .name, .bar-row.hit .val { color: var(--navy); font-weight: 700; }
+  .bar-row.hit .fill { background: var(--navy); }
+  .bar-tag { display: inline-block; font-size: 11px; font-weight: 700; background: var(--navy); color: var(--cream); border-radius: 6px; padding: 1px 6px; margin: 0 0 2px 80px; }
+  .bars-summary { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 10px; font-size: 14px; word-break: keep-all; }
+
+  .card { background: var(--paper); border: 1px solid var(--line); border-radius: 18px; padding: 22px 20px; margin-bottom: 16px; }
+  .card .type-label { font-size: 13px; font-weight: 700; color: var(--navy-soft); margin-bottom: 2px; }
+  .card h3 { font-family: 'Black Han Sans', sans-serif; font-weight: 400; font-size: 23px; line-height: 1.35; margin-bottom: 14px; word-break: keep-all; }
+  .answered { background: var(--cream); border-radius: 12px; padding: 12px 14px; margin-bottom: 16px; }
+  .answered .block-title { margin-bottom: 6px; }
+  .answered li { list-style: none; font-size: 14px; margin: 6px 0; word-break: keep-all; }
+  .answered li b { display: block; font-size: 14px; }
+  .block { border-top: 1px solid var(--line); padding-top: 14px; margin-top: 14px; }
+  .block:first-of-type { border-top: 0; padding-top: 0; margin-top: 0; }
+  .block-title { font-size: 14px; font-weight: 700; color: var(--navy-soft); margin-bottom: 4px; }
+  .block p { font-size: 15px; word-break: keep-all; }
+
+  .parent-banner { background: var(--navy); color: var(--cream); border-radius: 12px; padding: 12px 14px; font-size: 14px; margin: 12px 0 4px; word-break: keep-all; }
+  .cta { background: var(--navy); color: var(--cream); border-radius: 18px; padding: 22px 20px; margin: 22px 0 14px; }
+  .cta p { font-size: 16px; margin-bottom: 16px; word-break: keep-all; }
+  .cta .btn-primary { background: var(--cream); color: var(--navy); }
+  .cta .note { font-size: 13px; opacity: .8; margin: 10px 0 0; text-align: center; }
+
+  .foot { font-size: 12px; color: var(--muted); margin-top: 30px; line-height: 1.7; word-break: keep-all; }
+  .foot strong { color: var(--navy-soft); font-weight: 500; }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%) translateY(20px);
+    background: var(--navy); color: var(--cream); padding: 12px 18px; border-radius: 12px;
+    font-size: 14px; opacity: 0; pointer-events: none; transition: all .2s ease; z-index: 30; max-width: 90vw; text-align: center;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* 이미지 저장 */
+  .modal { position: fixed; inset: 0; background: rgba(15, 30, 48, .72); display: none; z-index: 20; overflow-y: auto; }
+  .modal.show { display: block; }
+  .modal-box { max-width: 420px; margin: 24px auto; padding: 0 16px 24px; }
+  .modal-box img { display: block; width: 100%; border-radius: 12px; box-shadow: 0 8px 30px rgba(0,0,0,.25); -webkit-touch-callout: default; }
+  .modal-hint { color: var(--cream); font-size: 14px; text-align: center; margin: 14px 0; word-break: keep-all; }
+  .modal-box .btn-secondary { border-color: var(--cream); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- 시작 화면 -->
+  <section class="screen active" id="start">
+    <div class="brand">공부 문제 해결사</div>
+    <div class="parent-note">
+      <p>부모님이신가요? 이 진단은 학생이 직접 답해야 정확해요. 아래 버튼으로 링크를 복사해서 자녀에게 보내 주세요.</p>
+      <button class="btn btn-secondary btn-small" id="copyLinkBtn">링크 복사</button>
+    </div>
+
+
+    <div class="tag-line">고등학생 자가진단</div>
+    <h1 class="start-title">오답 유형 진단</h1>
+    <p class="start-sub">내가 틀리는 이유,<br>6가지 중 어디일까요?</p>
+    <p class="start-meta">지난 시험을 떠올리면서 솔직하게 답해 주세요.<br>12문항, 3분이면 알 수 있어요.</p>
+    <button class="btn btn-primary" id="startBtn">시작하기</button>
+  </section>
+
+  <!-- 문항 화면 -->
+  <section class="screen" id="quiz">
+    <div class="progress-top"><span class="brand">공부 문제 해결사</span><span id="progressText">1 / 12</span></div>
+    <div class="progress"><div id="progressBar" style="width:0%"></div></div>
+    <div class="q-num" id="qNum">Q1</div>
+    <div class="q-text" id="qText"></div>
+    <div id="options"></div>
+    <button class="btn btn-ghost back" id="backBtn">이전</button>
+  </section>
+
+  <!-- 마지막 질문 -->
+  <section class="screen" id="extra">
+    <div class="brand">공부 문제 해결사</div>
+    <h2 style="font-size:26px; margin:14px 0 24px;">결과 보기 전 마지막 질문이에요!</h2>
+
+    <div class="field">
+      <span class="field-label">학년</span>
+      <div class="chips" id="gradeChips"></div>
+    </div>
+
+    <div class="field">
+      <span class="field-label">이 진단을 어떻게 알게 됐어요?</span>
+      <div class="chips" id="sourceChips"></div>
+    </div>
+
+    <div class="field" id="keywordField" style="display:none;">
+      <label class="field-label" for="keywordInput">어떤 단어로 검색했어요?</label>
+      <input class="text-input" id="keywordInput" type="text" maxlength="60" placeholder="예: 고2 성적, 해설지 이해 안 됨">
+      <div class="hint">기억나는 만큼만, 안 써도 돼요.</div>
+    </div>
+
+    <button class="btn btn-primary" id="seeResultBtn">결과 보기</button>
+    <button class="btn btn-ghost" id="skipBtn">건너뛰고 결과 보기</button>
+  </section>
+
+  <!-- 결과 화면 -->
+  <section class="screen" id="result">
+    <div class="brand">공부 문제 해결사</div>
+    <div class="parent-banner" id="parentBanner" style="display:none;">자녀가 보낸 오답 유형 진단 결과예요. 자녀가 직접 답한 내용을 바탕으로 한 결과입니다.</div>
+    <div class="result-head">
+      <div class="label" id="resultLabel"></div>
+      <h2 id="resultTitle"></h2>
+      <div class="sub" id="resultSub"></div>
+    </div>
+
+    <div class="bars">
+      <div class="bars-title">틀리는 이유별 점수 <span>(6점 만점)</span></div>
+      <div id="bars"></div>
+      <div class="bars-summary" id="barsSummary"></div>
+    </div>
+
+    <div id="resultCards"></div>
+
+    <div class="cta">
+      <p id="ctaText">내 결과가 무슨 뜻인지, 무엇부터 하면 좋을지 코치와 함께 살펴보고 싶다면 신청서를 남겨 주세요. 혼자 써도 되고, 부모님과 같이 써도 돼요. 1분이면 충분해요.</p>
+      <a class="btn btn-primary" id="applyBtn" href="#" target="_blank" rel="noopener">내 결과로 상담 신청하기</a>
+      <p class="note">버튼을 누르면 진단 결과가 신청서에 함께 적혀요.</p>
+    </div>
+
+    <button class="btn btn-secondary" id="saveImgBtn">결과 이미지로 저장하기</button>
+    <button class="btn btn-secondary" id="shareBtn">결과 부모님께 보내기</button>
+    <button class="btn btn-ghost" id="retryBtn">다시 해 보기</button>
+
+    <div class="foot">
+      이 진단은 16년간 학생과 부모님을 만나 온 상담 현장 경험을 바탕으로 만든 간이 체크이며, 표준화된 심리검사가 아닙니다. 응답은 이름이나 연락처 없이 익명으로 저장되며, 진단을 더 정확하게 만드는 데에만 쓰입니다.<br>
+      <strong>공부 문제 해결사 | 김태호 코치 (ICF MCC)</strong>
+    </div>
+  </section>
+
+</div>
+
+<div class="modal" id="imgModal">
+  <div class="modal-box">
+    <p class="modal-hint" id="modalHint">결과 이미지를 만들고 있어요...</p>
+    <img id="imgPreview" alt="오답 유형 진단 결과 이미지">
+    <p class="modal-hint">저장이 안 되면 이미지를 길게 눌러서 저장해 주세요.</p>
+    <button class="btn btn-primary" id="imgDownloadBtn" style="background:var(--cream);color:var(--navy);">JPG로 저장하기</button>
+    <button class="btn btn-ghost" id="imgCloseBtn" style="color:var(--cream);">닫기</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  // ===== 설정 =====
+  var COLLECT_URL = 'https://script.google.com/macros/s/AKfycbwjjsyKPkkx5k5Sr9wyNkDuorexUO43vFsTLQc-H_JoY3PIycrR5LP_KinkcO5O6k4M/exec';
+  var FORM_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSfi31MpuNmOBn-NBPtEmK_jvsfQwYnNqHSAuWmvKMcltEvEJQ/viewform';
+  var FORM_GRADE = 'entry.725138051';
+  var FORM_RESULT = 'entry.81743891';
+
+  // ===== 유형 (배열 순서가 동점일 때의 우선순위) =====
+  var TYPES = [
+    { key: 'u', name: '이해도 부족', short: '이해도' },
+    { key: 's', name: '문장 해석 부족', short: '문장 해석' },
+    { key: 'd', name: '자료 해석 부족', short: '자료 해석' },
+    { key: 'm', name: '암기 부족', short: '암기' },
+    { key: 'e', name: '실수', short: '실수' },
+    { key: 't', name: '시간 부족', short: '시간' }
+  ];
+  var SHORT_LABEL = { u: '이해', s: '문장', d: '자료', m: '암기', e: '실수', t: '시간' };
+  var NONE_LABEL = '뚜렷한 원인 없음';
+
+  // ===== 문항 =====
+  var QUESTIONS = [
+    { t: 'u', text: '해설을 봐도 처음부터 무슨 말인지 모르겠을 때가 많다' },
+    { t: 's', text: '다 풀고 나서야 문제가 다른 걸 물어봤다는 걸 알게 된다' },
+    { t: 'd', text: '개념 문제는 맞히는데, 그래프나 표가 나오면 막힌다' },
+    { t: 'm', text: '해설을 보면 "아 맞다, 이거였지" 싶을 때가 많다' },
+    { t: 'e', text: '시험 끝나고 다시 풀면 맞히는 문제가 많다' },
+    { t: 't', text: '뒤쪽 문제는 시간이 없어서 찍고 나온다' },
+    { t: 'u', text: '어떤 개념에 대한 문제인지는 알겠는데, 풀이를 어떻게 시작해야 할지 감이 안 온다' },
+    { t: 's', text: '문제가 길면 어떤 조건이 주어졌는지 정리가 안 된다' },
+    { t: 'd', text: '그래프나 표가 있는 문제는 일단 넘기거나 마지막으로 미룬다' },
+    { t: 'm', text: '공식이나 용어가 시험 볼 때만 기억이 안 난다' },
+    { t: 'e', text: '계산, 부호, 옮겨 적기에서 자주 틀린다' },
+    { t: 't', text: '어려운 한 문제에 오래 붙잡혀 있다가 시간이 모자란다' }
+  ];
+  var OPTIONS = [
+    { label: '전혀 아니다', v: 0 },
+    { label: '가끔 그렇다', v: 1 },
+    { label: '자주 그렇다', v: 2 },
+    { label: '거의 항상 그렇다', v: 3 }
+  ];
+  var GRADES = ['중3', '고1', '고2', '고3', '기타'];
+  var SOURCES = [
+    { label: '유튜브 영상을 보다가', kw: true },
+    { label: '유튜브 쇼츠를 보다가', kw: false },
+    { label: '인스타그램이나 틱톡에서', kw: false },
+    { label: '부모님이 보내 줘서', kw: false },
+    { label: '친구나 선생님이 알려 줘서', kw: false },
+    { label: '검색해서 찾았어요', kw: true },
+    { label: '기타', kw: false }
+  ];
+
+  // ===== 결과 문구 =====
+  var RESULTS = {
+    u: {
+      title: '개념이 아직 내 것이 아니에요',
+      desc: '해설지와 수업은 "이 개념은 알겠지"라는 전제로 쓰여 있어요. 개념어 하나만 뜻이 흐려도 해설 전체가 안 읽히고, 풀이를 어디서 시작할지도 보이지 않아요. 머리가 나빠서가 아니라 개념의 뜻이 아직 정확하지 않은 거예요.',
+      why: '문제집을 더 풀어도 같은 개념에서 같은 자리에 막혀요. 학원을 바꿔도 새 수업이 그 개념 위에 쌓이기 때문에, 몇 달 뒤 같은 고민으로 돌아오는 경우가 많아요.',
+      today: '지난 시험에서 틀린 문제의 낯선 단어에 모두 동그라미를 치세요. 그중 하나를 교과서에서 찾아 내 말로 한 줄 설명해 보세요.',
+      caution: '어떤 개념이 비어 있는지, 아래 학년 개념까지 내려가야 하는지는 혼자 판단하기 어려워요. 단어 뜻을 찾아서 "읽은 것"과 내 말로 "설명할 수 있는 것"은 달라요.'
+    },
+    s: {
+      title: '몰라서가 아니라 잘못 읽어서 틀리고 있어요',
+      desc: '문제를 끝까지 읽기 전에 아는 유형이라고 생각하고 풀기 시작하거나, 조건이 여러 개면 그중 하나를 놓치는 거예요. 3~4등급 학생들 시험지를 보면 몰라서 틀린 문제보다 잘못 읽어서 틀린 문제가 훨씬 많아요.',
+      why: '개념 공부를 더 해도 문제를 읽는 방식은 그대로예요. "실수였어"라고 넘기면 다음 시험에서도 같은 방식으로 읽고, 같은 방식으로 틀려요.',
+      today: '틀린 문제를 다시 읽고 "이 문제가 구하라는 것"에 밑줄 하나만 그어 보세요.',
+      caution: '처음엔 되다가 과목이 바뀌거나 지문이 낯설면 다시 막혀요. 읽는 순서가 몸에 익을 때까지 같은 방식으로 반복해야 해요.'
+    },
+    d: {
+      title: '그래프와 표를 개념으로 바꿔 읽지 못하고 있어요',
+      desc: '개념은 알고 있어요. 그런데 그래프나 표가 그 개념을 보여 주고 있다는 걸 알아보지 못하는 거예요. 과학 그래프, 경제 그래프, 사회 도표, 생명 가계도처럼 과목은 달라도 막히는 지점은 같아요.',
+      why: '개념 공부를 더 해도 자료를 개념으로 바꿔 읽는 연습은 따로 하지 않으면 늘지 않아요. 학년이 올라갈수록 자료가 나오는 문제는 더 많아져요.',
+      today: '틀린 자료 문제의 그래프나 표 옆에 "이 자료가 말하는 것"을 한 문장으로 적어 보세요.',
+      caution: '과목마다 자료에서 먼저 봐야 할 곳이 달라요. 처음에는 무엇부터 봐야 하는지 짚어 줄 사람이 있어야 빨리 익숙해져요.'
+    },
+    m: {
+      title: '알고 있는데 꺼내지 못하고 있어요',
+      desc: '보면 아는데 시험에서 떠오르지 않는 건, 읽기만 하고 꺼내 보는 연습을 하지 않았기 때문이에요. 여러 번 읽는 것과 기억해 내는 것은 다른 연습이에요.',
+      why: '읽는 시간을 늘려도 꺼내 보는 연습이 없으면 시험장에서 같은 일이 반복돼요. 공부한 시간에 비해 점수가 안 나와서 가장 지치기 쉬운 유형이에요.',
+      today: '교과서를 덮고, 이번 주에 배운 공식이나 용어 세 개를 빈 종이에 써 보세요.',
+      caution: '무엇을 얼마나 외울지, 언제 다시 볼지 정하지 않으면 시험 직전에 다시 사라져요.'
+    },
+    e: {
+      title: '알고 있는 문제를 놓치고 있어요',
+      desc: '다시 풀면 맞히는 문제는 실력이 아니라 풀이 습관의 문제예요. 계산을 머릿속으로 건너뛰거나, 식을 옮겨 적다 틀리거나, 조건 하나를 놓치는 식으로 사람마다 반복되는 자리가 있어요.',
+      why: '"다음엔 조심해야지"라는 다짐으로는 줄지 않아요. 문제를 더 많이 풀어도 같은 습관으로 풀기 때문에, 시험마다 같은 이유로 몇 문제씩 틀려요.',
+      today: '최근 실수 세 개를 보고 계산, 부호, 옮겨 적기, 조건 놓침 중 어디서 틀렸는지 이름을 붙여 보세요.',
+      caution: '내 실수 패턴에 맞는 확인 습관을 만들어야 줄어드는데, 그 패턴을 혼자 찾기가 어려워요.'
+    },
+    t: {
+      title: '실력보다 시간 쓰는 법이 점수를 깎고 있어요',
+      desc: '한 문제에 오래 붙잡히면 뒤에 있는, 풀 수 있는 문제까지 놓쳐요. 시험은 아는 걸 다 보여 주는 기술도 함께 필요해요.',
+      why: '문제를 더 많이 풀어도 푸는 순서와 넘기는 기준이 없으면 똑같이 뒤쪽을 못 풀고 나와요. 실력이 늘어도 점수에 다 반영되지 않아요.',
+      today: '다음에 문제집을 풀 때 "2분 넘게 막히면 표시하고 넘어가기" 규칙을 지켜 보세요.',
+      caution: '어떤 문제를 먼저 풀고 어떤 문제를 넘길지는 과목과 내 실력에 맞춰 정해야 해요.'
+    },
+    none: {
+      title: '큰 원인보다는 기본기를 다질 때예요',
+      descTitle: '왜 이런 결과가 나왔을까요',
+      desc: '특별히 두드러지는 원인은 보이지 않아요. 이럴 때는 개념어를 정확히 이해하고, 과목별 공부 방법을 익히고, 그걸 루틴으로 만드는 순서가 가장 효과적이에요.',
+      whyTitle: '지금 해 두면 좋은 이유',
+      why: '지금이 기본기를 다지기 가장 좋은 때예요. 학년이 올라가 문제가 어려워져도 흔들리지 않는 바탕이 돼요.',
+      today: '이번 주에 배운 단원의 핵심 단어 세 개를 내 말로 설명해 보세요.',
+      caution: '방학처럼 시간이 많을 때 계획이 무너지기 쉬워요.'
+    }
+  };
+
+  // ===== 상태 =====
+  var answers = new Array(QUESTIONS.length).fill(null);
+  var current = 0;
+  var grade = '';
+  var source = '';
+  var advancing = false;
+  var lastResult = null;
+  var imgBlob = null;
+
+  var $ = function (id) { return document.getElementById(id); };
+
+  function show(id) {
+    var screens = document.querySelectorAll('.screen');
+    for (var i = 0; i < screens.length; i++) screens[i].classList.remove('active');
+    $(id).classList.add('active');
+    window.scrollTo(0, 0);
+  }
+
+  function toast(msg) {
+    var t = $('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toast._timer);
+    toast._timer = setTimeout(function () { t.classList.remove('show'); }, 2400);
+  }
+
+  function baseUrl() { return location.origin + location.pathname; }
+
+  function copyText(text, okMsg) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { toast(okMsg); }, function () { fallbackCopy(text, okMsg); });
+    } else {
+      fallbackCopy(text, okMsg);
+    }
+  }
+  function fallbackCopy(text, okMsg) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); toast(okMsg); } catch (e) { toast('복사가 안 됐어요. 주소창의 링크를 복사해 주세요.'); }
+    document.body.removeChild(ta);
+  }
+
+  // ===== 문항 진행 =====
+  function renderQuestion() {
+    var q = QUESTIONS[current];
+    $('progressText').textContent = (current + 1) + ' / ' + QUESTIONS.length;
+    $('progressBar').style.width = (current / QUESTIONS.length * 100) + '%';
+    $('qNum').textContent = 'Q' + (current + 1);
+    $('qText').textContent = q.text;
+    var box = $('options');
+    box.innerHTML = '';
+    OPTIONS.forEach(function (o) {
+      var b = document.createElement('button');
+      b.className = 'opt' + (answers[current] === o.v ? ' selected' : '');
+      b.textContent = o.label;
+      b.addEventListener('click', function () { choose(o.v, b); });
+      box.appendChild(b);
+    });
+    $('backBtn').textContent = current === 0 ? '처음으로' : '이전';
+    advancing = false;
+  }
+
+  function choose(v, btn) {
+    if (advancing) return;
+    advancing = true;
+    answers[current] = v;
+    var all = $('options').querySelectorAll('.opt');
+    for (var i = 0; i < all.length; i++) all[i].classList.remove('selected');
+    btn.classList.add('selected');
+    setTimeout(function () {
+      if (current < QUESTIONS.length - 1) {
+        current++;
+        renderQuestion();
+      } else {
+        $('progressBar').style.width = '100%';
+        show('extra');
+        advancing = false;
+      }
+    }, 220);
+  }
+
+  // ===== 마지막 질문 =====
+  function renderExtra() {
+    var gBox = $('gradeChips');
+    GRADES.forEach(function (g) {
+      var c = document.createElement('button');
+      c.className = 'chip';
+      c.textContent = g;
+      c.addEventListener('click', function () {
+        grade = grade === g ? '' : g;
+        var cs = gBox.querySelectorAll('.chip');
+        for (var i = 0; i < cs.length; i++) cs[i].classList.toggle('selected', cs[i].textContent === grade);
+      });
+      gBox.appendChild(c);
+    });
+    var sBox = $('sourceChips');
+    SOURCES.forEach(function (s) {
+      var c = document.createElement('button');
+      c.className = 'chip';
+      c.textContent = s.label;
+      c.addEventListener('click', function () {
+        source = source === s.label ? '' : s.label;
+        var cs = sBox.querySelectorAll('.chip');
+        for (var i = 0; i < cs.length; i++) cs[i].classList.toggle('selected', cs[i].textContent === source);
+        var needKw = SOURCES.some(function (x) { return x.label === source && x.kw; });
+        $('keywordField').style.display = needKw ? 'block' : 'none';
+      });
+      sBox.appendChild(c);
+    });
+  }
+
+  // ===== 채점 =====
+  function score() {
+    var s = {};
+    TYPES.forEach(function (t) { s[t.key] = 0; });
+    QUESTIONS.forEach(function (q, i) { s[q.t] += answers[i] || 0; });
+    var max = 0;
+    TYPES.forEach(function (t) { if (s[t.key] > max) max = s[t.key]; });
+    var tops = [];
+    if (max >= 3) {
+      TYPES.forEach(function (t) { if (s[t.key] === max && tops.length < 2) tops.push(t.key); });
+    }
+    var sorted = TYPES.slice().sort(function (a, b) { return s[b.key] - s[a.key]; });
+    var over3 = TYPES.filter(function (t) { return s[t.key] >= 3; }).length;
+    return { scores: s, tops: tops, sorted: sorted, over3: over3 };
+  }
+
+  function typeOf(key) {
+    for (var i = 0; i < TYPES.length; i++) if (TYPES[i].key === key) return TYPES[i];
+    return null;
+  }
+  function resultLabel(r) {
+    return r.tops.length ? r.tops.map(function (k) { return typeOf(k).name; }).join(', ') : NONE_LABEL;
+  }
+  function resultLine(r) {
+    var parts = TYPES.map(function (t) { return SHORT_LABEL[t.key] + ' ' + r.scores[t.key]; });
+    return resultLabel(r) + ' (' + parts.join(', ') + ')';
+  }
+  function summaryText(r) {
+    if (r.over3 === 0) return '6가지 모두 3점 미만이에요. 지금은 큰 원인보다 기본기를 다지는 게 먼저예요.';
+    return '6가지 중 3점 이상인 유형이 ' + r.over3 + '개예요.';
+  }
+  function answerLabel(v) {
+    for (var i = 0; i < OPTIONS.length; i++) if (OPTIONS[i].v === v) return OPTIONS[i].label;
+    return '';
+  }
+
+  // ===== 결과 화면 =====
+  var CTA_STUDENT = '내 결과가 무슨 뜻인지, 무엇부터 하면 좋을지 코치와 함께 살펴보고 싶다면 신청서를 남겨 주세요. 혼자 써도 되고, 부모님과 같이 써도 돼요. 1분이면 충분해요.';
+  var CTA_PARENT = '자녀의 결과가 무슨 뜻인지, 무엇부터 도와주면 좋을지 코치와 함께 살펴보고 싶으시면 신청서를 남겨 주세요. 1분이면 작성하실 수 있습니다.';
+
+  function renderResult(useExtra, parentMode) {
+    var r = score();
+    lastResult = r;
+    imgBlob = null;
+    var g = parentMode ? grade : (useExtra ? grade : '');
+    var src = useExtra ? source : '';
+    var kw = useExtra && $('keywordField').style.display !== 'none' ? $('keywordInput').value.trim() : '';
+
+    $('parentBanner').style.display = parentMode ? 'block' : 'none';
+    $('ctaText').textContent = parentMode ? CTA_PARENT : CTA_STUDENT;
+    $('applyBtn').textContent = parentMode ? '자녀 결과로 상담 신청하기' : '내 결과로 상담 신청하기';
+    $('shareBtn').style.display = parentMode ? 'none' : 'block';
+    $('retryBtn').textContent = parentMode ? '진단 첫 화면 보기' : '다시 해 보기';
+    $('resultLabel').textContent = r.tops.length ? '가장 큰 원인' : '진단 결과';
+    $('resultTitle').textContent = resultLabel(r);
+    $('resultSub').textContent = r.tops.length === 1 ? RESULTS[r.tops[0]].title : '';
+
+    // 정렬 막대
+    var bars = $('bars');
+    bars.innerHTML = '';
+    var tagged = false;
+    r.sorted.forEach(function (t) {
+      var hit = r.tops.indexOf(t.key) > -1;
+      if (hit && !tagged) {
+        var tag = document.createElement('div');
+        tag.className = 'bar-tag';
+        tag.textContent = '가장 큰 원인';
+        bars.appendChild(tag);
+        tagged = true;
+      }
+      var row = document.createElement('div');
+      row.className = 'bar-row' + (hit ? ' hit' : '');
+      row.innerHTML = '<span class="name"></span><span class="track"><span class="fill" style="width:0%"></span></span><span class="val"></span>';
+      row.querySelector('.name').textContent = t.short;
+      row.querySelector('.val').textContent = r.scores[t.key];
+      bars.appendChild(row);
+      var fill = row.querySelector('.fill');
+      setTimeout(function () { fill.style.width = (r.scores[t.key] / 6 * 100) + '%'; }, 60);
+    });
+    $('barsSummary').textContent = summaryText(r);
+
+    // 결과 카드
+    var cards = $('resultCards');
+    cards.innerHTML = '';
+    var keys = r.tops.length ? r.tops : ['none'];
+    keys.forEach(function (k) {
+      var d = RESULTS[k];
+      var c = document.createElement('div');
+      c.className = 'card';
+      var html = '';
+      if (k !== 'none') html += '<div class="type-label"></div>';
+      html += '<h3></h3>';
+      if (k !== 'none') html += '<div class="answered"><div class="block-title answered-title"></div><ul></ul></div>';
+      html +=
+        '<div class="block"><div class="block-title desc-title"></div><p class="desc"></p></div>' +
+        '<div class="block"><div class="block-title why-title"></div><p class="why"></p></div>' +
+        '<div class="block"><div class="block-title">오늘 해 볼 한 가지</div><p class="today"></p></div>' +
+        '<div class="block"><div class="block-title">주의할 점</div><p class="caution"></p></div>';
+      c.innerHTML = html;
+      if (k !== 'none') {
+        c.querySelector('.type-label').textContent = typeOf(k).name;
+        c.querySelector('.answered-title').textContent = parentMode ? '자녀가 답한 것' : '내가 답한 것';
+        var ul = c.querySelector('ul');
+        QUESTIONS.forEach(function (q, i) {
+          if (q.t !== k) return;
+          var li = document.createElement('li');
+          var qt = document.createElement('span');
+          qt.textContent = q.text;
+          var b = document.createElement('b');
+          b.textContent = '→ ' + answerLabel(answers[i]);
+          li.appendChild(qt);
+          li.appendChild(b);
+          ul.appendChild(li);
+        });
+      }
+      c.querySelector('h3').textContent = d.title;
+      c.querySelector('.desc-title').textContent = d.descTitle || '왜 이런 일이 생길까요';
+      c.querySelector('.desc').textContent = d.desc;
+      c.querySelector('.why-title').textContent = d.whyTitle || '열심히 해도 점수가 안 오르는 이유';
+      c.querySelector('.why').textContent = d.why;
+      c.querySelector('.today').textContent = d.today;
+      c.querySelector('.caution').textContent = d.caution;
+      cards.appendChild(c);
+    });
+
+    // 상담 신청서 링크 (학년, 진단 결과, 알게 된 경로 미리 채우기)
+    var formText = resultLine(r);
+    if (src) formText += ' / 알게 된 경로: ' + src + (kw ? ' (검색어: ' + kw + ')' : '');
+    if (parentMode) formText += ' / 부모님이 자녀 결과 링크로 신청';
+    var params = 'usp=pp_url&' + FORM_RESULT + '=' + encodeURIComponent(formText);
+    if (g && GRADES.indexOf(g) > -1) params += '&' + FORM_GRADE + '=' + encodeURIComponent(g);
+    $('applyBtn').href = FORM_URL + '?' + params;
+
+    // 부모님께 보내기
+    $('shareBtn').onclick = function () {
+      var text = '제 오답 유형 진단 결과예요. 링크를 누르면 자세한 결과를 볼 수 있어요.';
+      var url = baseUrl() + '?r=' + answers.join('') + (g ? '&g=' + encodeURIComponent(g) : '');
+      if (navigator.share) {
+        navigator.share({ title: '오답 유형 진단 결과', text: text, url: url }).catch(function () {});
+      } else {
+        copyText(text + '\n' + url, '결과 링크를 복사했어요. 부모님께 붙여 넣어 보내 주세요.');
+      }
+    };
+
+    show('result');
+
+    // 익명 응답 저장 (부모님이 링크로 연 경우는 저장하지 않음)
+    if (parentMode) return;
+    var data = {
+      grade: g,
+      source: src,
+      keyword: kw,
+      result: resultLabel(r),
+      scores: TYPES.map(function (t) { return r.scores[t.key]; }),
+      answers: answers.slice()
+    };
+    try {
+      fetch(COLLECT_URL, { method: 'POST', mode: 'no-cors', body: JSON.stringify(data), keepalive: true }).catch(function () {});
+    } catch (e) {}
+  }
+
+  // ===== 결과 이미지 (JPG) =====
+  var W = 1080, PAD = 80;
+  var C = { navy: '#1B3A5C', soft: '#3d5a7a', cream: '#F5EFE0', paper: '#FFFDF7', line: '#e2d9c4', muted: '#6b6b6b', barBg: '#ebe3cf', barDim: '#b7c3d0' };
+  var BODY = '"Noto Sans KR", sans-serif';
+  var DISPLAY = '"Black Han Sans", "Noto Sans KR", sans-serif';
+
+  function wrapLines(ctx, text, maxW) {
+    var words = text.split(' ');
+    var lines = [];
+    var line = '';
+    words.forEach(function (w) {
+      var test = line ? line + ' ' + w : w;
+      if (ctx.measureText(test).width <= maxW) { line = test; return; }
+      if (line) lines.push(line);
+      if (ctx.measureText(w).width <= maxW) { line = w; return; }
+      // 한 단어가 너무 길면 글자 단위로 자름
+      var part = '';
+      for (var i = 0; i < w.length; i++) {
+        if (ctx.measureText(part + w[i]).width > maxW) { lines.push(part); part = w[i]; }
+        else part += w[i];
+      }
+      line = part;
+    });
+    if (line) lines.push(line);
+    return lines;
+  }
+
+  function roundRect(ctx, x, y, w, h, rad) {
+    ctx.beginPath();
+    ctx.moveTo(x + rad, y);
+    ctx.arcTo(x + w, y, x + w, y + h, rad);
+    ctx.arcTo(x + w, y + h, x, y + h, rad);
+    ctx.arcTo(x, y + h, x, y, rad);
+    ctx.arcTo(x, y, x + w, y, rad);
+    ctx.closePath();
+  }
+
+  // draw=false 이면 높이만 계산
+  function paint(ctx, r, draw) {
+    var inner = W - PAD * 2;
+    var y = PAD;
+    var key = r.tops.length ? r.tops[0] : 'none';
+    var d = RESULTS[key];
+
+    function text(str, x, yy, font, color, align) {
+      if (!draw) return;
+      ctx.font = font; ctx.fillStyle = color; ctx.textAlign = align || 'left'; ctx.textBaseline = 'top';
+      ctx.fillText(str, x, yy);
+    }
+    function para(str, font, color, size, lh, maxW, x) {
+      ctx.font = font;
+      var lines = wrapLines(ctx, str, maxW);
+      lines.forEach(function (ln, i) { text(ln, x, y + i * size * lh, font, color); });
+      y += lines.length * size * lh;
+    }
+
+    // 머리
+    text('공부 문제 해결사', PAD, y, '700 30px ' + BODY, C.soft);
+    var today = new Date();
+    var dateStr = today.getFullYear() + '. ' + (today.getMonth() + 1) + '. ' + today.getDate() + '.';
+    text(dateStr, W - PAD, y, '400 30px ' + BODY, C.muted, 'right');
+    y += 64;
+    text('오답 유형 진단 결과', PAD, y, '400 44px ' + DISPLAY, C.navy);
+    y += 84;
+
+    // 결과
+    text(r.tops.length ? '가장 큰 원인' : '진단 결과', PAD, y, '700 32px ' + BODY, C.soft);
+    y += 50;
+    para(resultLabel(r), '400 80px ' + DISPLAY, C.navy, 80, 1.2, inner, PAD);
+    y += 14;
+    para(d.title, '500 38px ' + BODY, C.navy, 38, 1.5, inner, PAD);
+    y += 44;
+
+    // 막대 박스
+    var boxTop = y;
+    var rowH = 62;
+    var boxH = 70 + r.sorted.length * rowH + 90;
+    if (draw) {
+      roundRect(ctx, PAD, boxTop, inner, boxH, 28);
+      ctx.fillStyle = C.paper; ctx.fill();
+      ctx.strokeStyle = C.line; ctx.lineWidth = 2; ctx.stroke();
+    }
+    var bx = PAD + 40, bw = inner - 80;
+    y = boxTop + 36;
+    text('틀리는 이유별 점수 (6점 만점)', bx, y, '700 28px ' + BODY, C.soft);
+    y += 62;
+    var labelW = 150, valW = 50;
+    var trackX = bx + labelW, trackW = bw - labelW - valW - 20;
+    r.sorted.forEach(function (t) {
+      var hit = r.tops.indexOf(t.key) > -1;
+      var v = r.scores[t.key];
+      text(t.short, bx, y, (hit ? '700 ' : '400 ') + '30px ' + BODY, hit ? C.navy : C.muted);
+      if (draw) {
+        roundRect(ctx, trackX, y + 10, trackW, 20, 10);
+        ctx.fillStyle = C.barBg; ctx.fill();
+        if (v > 0) {
+          roundRect(ctx, trackX, y + 10, Math.max(20, trackW * v / 6), 20, 10);
+          ctx.fillStyle = hit ? C.navy : C.barDim; ctx.fill();
+        }
+      }
+      text(String(v), bx + bw, y, (hit ? '700 ' : '400 ') + '30px ' + BODY, hit ? C.navy : C.muted, 'right');
+      y += rowH;
+    });
+    y += 4;
+    if (draw) {
+      ctx.strokeStyle = C.line; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(bx, y); ctx.lineTo(bx + bw, y); ctx.stroke();
+    }
+    y += 22;
+    text(summaryText(r).length > 30 ? summaryText(r).split('. ')[0] + '.' : summaryText(r), bx, y, '400 28px ' + BODY, C.navy);
+    y = boxTop + boxH + 44;
+
+    // 오늘 해 볼 한 가지
+    var tBoxTop = y;
+    ctx.font = '400 32px ' + BODY;
+    var tLines = wrapLines(ctx, d.today, inner - 80);
+    var tBoxH = 36 + 46 + tLines.length * 32 * 1.55 + 36;
+    if (draw) {
+      roundRect(ctx, PAD, tBoxTop, inner, tBoxH, 28);
+      ctx.fillStyle = C.navy; ctx.fill();
+    }
+    y = tBoxTop + 36;
+    text('오늘 해 볼 한 가지', PAD + 40, y, '700 28px ' + BODY, C.cream);
+    y += 46;
+    tLines.forEach(function (ln, i) { text(ln, PAD + 40, y + i * 32 * 1.55, '400 32px ' + BODY, C.cream); });
+    y = tBoxTop + tBoxH + 50;
+
+    // 꼬리
+    text('공부 문제 해결사 | 김태호 코치 (ICF MCC)', PAD, y, '500 26px ' + BODY, C.soft);
+    y += 40;
+    text(baseUrl().replace(/^https?:\/\//, ''), PAD, y, '400 24px ' + BODY, C.muted);
+    y += 34 + PAD - 20;
+    return y;
+  }
+
+  function collectText(r) {
+    var key = r.tops.length ? r.tops[0] : 'none';
+    var d = RESULTS[key];
+    return ['공부 문제 해결사 오답 유형 진단 결과 가장 큰 원인 틀리는 이유별 점수 (6점 만점) 오늘 해 볼 한 가지 김태호 코치 ICF MCC 0123456789.:|',
+      resultLabel(r), d.title, d.today, summaryText(r), baseUrl(),
+      TYPES.map(function (t) { return t.short; }).join(' ')].join(' ');
+  }
+
+  function buildImage(r) {
+    var all = collectText(r);
+    var loads = [];
+    if (document.fonts && document.fonts.load) {
+      ['400 80px "Black Han Sans"', '400 32px "Noto Sans KR"', '500 32px "Noto Sans KR"', '700 32px "Noto Sans KR"'].forEach(function (f) {
+        loads.push(document.fonts.load(f, all).catch(function () {}));
+      });
+    }
+    return Promise.all(loads).then(function () {
+      var canvas = document.createElement('canvas');
+      var ctx = canvas.getContext('2d');
+      canvas.width = W; canvas.height = 2000;
+      var h = Math.ceil(paint(ctx, r, false));
+      canvas.height = h;
+      ctx.fillStyle = C.cream;
+      ctx.fillRect(0, 0, W, h);
+      paint(ctx, r, true);
+      return new Promise(function (resolve) { canvas.toBlob(function (b) { resolve(b); }, 'image/jpeg', 0.92); });
+    });
+  }
+
+  function fileName() {
+    var t = new Date();
+    var pad = function (n) { return (n < 10 ? '0' : '') + n; };
+    return '오답유형진단_' + t.getFullYear() + pad(t.getMonth() + 1) + pad(t.getDate()) + '.jpg';
+  }
+
+  function downloadBlob(blob) {
+    var name = fileName();
+    var isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    try {
+      var file = new File([blob], name, { type: 'image/jpeg' });
+      if (isIOS && navigator.canShare && navigator.canShare({ files: [file] })) {
+        navigator.share({ files: [file], title: '오답 유형 진단 결과' }).catch(function () {});
+        return;
+      }
+    } catch (e) {}
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+    toast('이미지를 저장했어요.');
+  }
+
+  $('saveImgBtn').addEventListener('click', function () {
+    if (!lastResult) return;
+    var btn = $('saveImgBtn');
+    btn.disabled = true;
+    $('modalHint').textContent = '결과 이미지를 만들고 있어요...';
+    $('imgPreview').removeAttribute('src');
+    $('imgModal').classList.add('show');
+    buildImage(lastResult).then(function (blob) {
+      btn.disabled = false;
+      if (!blob) { $('modalHint').textContent = '이미지를 만들지 못했어요. 화면을 캡처해서 저장해 주세요.'; return; }
+      imgBlob = blob;
+      $('imgPreview').src = URL.createObjectURL(blob);
+      $('modalHint').textContent = '아래 버튼을 눌러 저장하세요.';
+    }).catch(function () {
+      btn.disabled = false;
+      $('modalHint').textContent = '이미지를 만들지 못했어요. 화면을 캡처해서 저장해 주세요.';
+    });
+  });
+  $('imgDownloadBtn').addEventListener('click', function () { if (imgBlob) downloadBlob(imgBlob); });
+  $('imgCloseBtn').addEventListener('click', function () { $('imgModal').classList.remove('show'); });
+
+  // ===== 이벤트 =====
+  $('copyLinkBtn').addEventListener('click', function () {
+    copyText(baseUrl(), '링크를 복사했어요. 자녀에게 보내 주세요.');
+  });
+  $('startBtn').addEventListener('click', function () {
+    current = 0;
+    renderQuestion();
+    show('quiz');
+  });
+  $('backBtn').addEventListener('click', function () {
+    if (current === 0) { show('start'); return; }
+    current--;
+    renderQuestion();
+  });
+  $('seeResultBtn').addEventListener('click', function () { renderResult(true); });
+  $('skipBtn').addEventListener('click', function () { renderResult(false); });
+  $('retryBtn').addEventListener('click', function () {
+    if (location.search) { try { history.replaceState(null, '', baseUrl()); } catch (e) {} }
+    grade = '';
+    answers = new Array(QUESTIONS.length).fill(null);
+    current = 0;
+    show('start');
+  });
+
+  renderExtra();
+
+  // 부모용 결과 링크로 들어온 경우 (?r=012301230123&g=고2)
+  (function () {
+    var params = new URLSearchParams(location.search);
+    var rv = params.get('r') || '';
+    if (!/^[0-3]{12}$/.test(rv)) return;
+    answers = rv.split('').map(Number);
+    var gv = params.get('g') || '';
+    grade = GRADES.indexOf(gv) > -1 ? gv : '';
+    renderResult(false, true);
+  })();
+})();
+</script>
+</body>
+</html>
